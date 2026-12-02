@@ -46,14 +46,18 @@ public class RuntimeConfigValidator implements ApplicationRunner {
             return;
         }
 
+        boolean isProdProfileActive = environment.acceptsProfiles(Profiles.of("prod"));
+
         List<String> errors = new ArrayList<>();
 
-        if (isBlank(adminUsername)) {
-            errors.add("Missing STAYSMART_ADMIN_USERNAME / staysmart.admin.username");
-        }
+        if (isProdProfileActive) {
+            if (isBlank(adminUsername)) {
+                errors.add("Missing STAYSMART_ADMIN_USERNAME / staysmart.admin.username (required in prod)");
+            }
 
-        if (isBlank(adminPasswordHash)) {
-            errors.add("Missing STAYSMART_ADMIN_PASSWORD_HASH / staysmart.admin.password-hash");
+            if (isBlank(adminPasswordHash)) {
+                errors.add("Missing STAYSMART_ADMIN_PASSWORD_HASH / staysmart.admin.password-hash (required in prod)");
+            }
         }
 
         if (isBlank(spreadsheetId)) {
