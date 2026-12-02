@@ -78,4 +78,9 @@ public class DatabaseDataStore implements DataStore {
     public List<UserEntity> findAllUsers() {
         return List.of();
     }
+
+    @Override
+    public boolean updateUserPassword(String userId, String hashedPassword) {
+        return false;
+    }
 }

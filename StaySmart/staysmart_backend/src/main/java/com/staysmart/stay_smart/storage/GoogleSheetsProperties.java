@@ -9,6 +9,8 @@ public class GoogleSheetsProperties {
     private String ordersSheet = "Order";
     private String feedbackSheet = "Feedback";
     private String usersSheet = "User";
+    private String feedbackDriveFolderName = "feedback";
+    private String feedbackDriveFolderId;
 
     public String getSpreadsheetId() {
         return spreadsheetId;
@@ -48,5 +50,21 @@ public class GoogleSheetsProperties {
 
     public void setUsersSheet(String usersSheet) {
         this.usersSheet = usersSheet;
+    }
+
+    public String getFeedbackDriveFolderName() {
+        return feedbackDriveFolderName;
+    }
+
+    public void setFeedbackDriveFolderName(String feedbackDriveFolderName) {
+        this.feedbackDriveFolderName = feedbackDriveFolderName;
+    }
+
+    public String getFeedbackDriveFolderId() {
+        return feedbackDriveFolderId;
+    }
+
+    public void setFeedbackDriveFolderId(String feedbackDriveFolderId) {
+        this.feedbackDriveFolderId = feedbackDriveFolderId;
     }
 }

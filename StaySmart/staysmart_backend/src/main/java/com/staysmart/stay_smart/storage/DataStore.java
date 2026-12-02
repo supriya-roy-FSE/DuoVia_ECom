@@ -20,4 +20,5 @@ public interface DataStore {
     UserEntity findUserByUserId(String userId);
     UserEntity findUserByEmail(String email);
     List<UserEntity> findAllUsers();
+    boolean updateUserPassword(String userId, String hashedPassword);
 }

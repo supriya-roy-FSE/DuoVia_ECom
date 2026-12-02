@@ -12,6 +12,7 @@ export interface AdminLoginResponse {
   success: boolean;
   message: string;
   redirectTo?: string | null;
+  authToken?: string | null;
 }
 
 @Injectable({

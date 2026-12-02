@@ -43,6 +43,7 @@ export class HomeComponent {
   submittingReview = signal(false);
   reviewMessage = signal('');
   selectedPhotoName = signal('No file selected');
+  selectedPhotoFile = signal<File | null>(null);
   reviewForm = signal<ReviewSubmission>({
     customerName: '',
     email: '',
@@ -58,10 +59,10 @@ export class HomeComponent {
 
   reviewIndex = signal(0);
 
-  featuredReviews = this.reviewService.getFeaturedReviews();
+  featuredReviews = signal<CustomerReview[]>([]);
 
   visibleReviews = computed(() => {
-    const reviews = this.reviewService.getFeaturedReviews();
+    const reviews = this.featuredReviews();
     const start = this.reviewIndex();
     return reviews.slice(start, start + 3);
   });
@@ -139,6 +140,8 @@ export class HomeComponent {
   nextSlide = computed(() => this.carouselSlides[this.nextSlideIndex()]);
 
   constructor() {
+    this.loadFeaturedReviews();
+
     // Auto-rotate carousel every 5 seconds, uninterrupted
     effect(() => {
       const interval = setInterval(() => {
@@ -196,6 +199,7 @@ export class HomeComponent {
     }
 
     this.selectedPhotoName.set(file.name);
+    this.selectedPhotoFile.set(file);
 
     const reader = new FileReader();
     reader.onload = () => {
@@ -210,6 +214,7 @@ export class HomeComponent {
 
   clearPhotoSelection() {
     this.selectedPhotoName.set('No file selected');
+    this.selectedPhotoFile.set(null);
     this.reviewForm.update(current => ({
       ...current,
       photoUrl: ''
@@ -226,7 +231,7 @@ export class HomeComponent {
     this.submittingReview.set(true);
     this.reviewMessage.set('');
 
-    this.reviewService.submitReview(form).subscribe({
+    this.reviewService.submitReview(form, this.selectedPhotoFile()).subscribe({
       next: response => {
         this.submittingReview.set(false);
         if (response.success) {
@@ -244,6 +249,9 @@ export class HomeComponent {
             reviewText: '',
             photoUrl: ''
           });
+          this.selectedPhotoFile.set(null);
+          this.selectedPhotoName.set('No file selected');
+          this.loadFeaturedReviews();
           setTimeout(() => this.closeReviewForm(), 2200);
         } else {
           this.reviewMessage.set(response.message);
@@ -257,15 +265,28 @@ export class HomeComponent {
   }
 
   prevReview() {
-    const reviews = this.reviewService.getFeaturedReviews();
+    const reviews = this.featuredReviews();
     const nextIndex = this.reviewIndex() - 1;
     this.reviewIndex.set(nextIndex < 0 ? Math.max(0, reviews.length - 3) : nextIndex);
   }
 
   nextReview() {
-    const reviews = this.reviewService.getFeaturedReviews();
+    const reviews = this.featuredReviews();
     const maxStart = Math.max(0, reviews.length - 3);
     const nextIndex = this.reviewIndex() + 1;
     this.reviewIndex.set(nextIndex > maxStart ? 0 : nextIndex);
+  }
+
+  private loadFeaturedReviews() {
+    this.reviewService.getRecentReviews().subscribe({
+      next: reviews => {
+        this.featuredReviews.set(reviews);
+        this.reviewIndex.set(0);
+      },
+      error: () => {
+        this.featuredReviews.set([]);
+        this.reviewIndex.set(0);
+      }
+    });
   }
 }

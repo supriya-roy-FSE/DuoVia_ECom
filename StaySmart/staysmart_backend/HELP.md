@@ -1,5 +1,55 @@
 # Getting Started
 
+## Runtime configuration setup
+
+The backend now validates required runtime config at startup and fails fast if critical values are missing.
+
+### Required environment variables
+
+- `STAYSMART_ADMIN_USERNAME` - admin login username
+- `STAYSMART_ADMIN_PASSWORD_HASH` - BCrypt hash for admin password
+- `STAYSMART_SPREADSHEET_ID` - Google Sheets spreadsheet ID
+- `STAYSMART_FEEDBACK_DRIVE_FOLDER_ID` - Google Drive folder ID for feedback images
+- `STAYSMART_CORS_ALLOWED_ORIGINS` - comma-separated explicit origins (no `*`)
+
+Provide Google credentials with one of:
+
+- `GOOGLE_CREDENTIALS_JSON` (full service account JSON as string), or
+- `GOOGLE_APPLICATION_CREDENTIALS` (path), or
+- `STAYSMART_GOOGLE_CREDENTIALS_FILE` (path)
+
+Optional:
+
+- `STAYSMART_AUTH_TOKEN_TTL_MINUTES` (default: `120`)
+- `STAYSMART_VALIDATE_REQUIRED_CONFIG` (default: `true`, set `false` only for temporary local debugging)
+
+### Generate a BCrypt hash for admin password
+
+Run this in a Java JShell:
+
+```bash
+jshell
+```
+
+```java
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+System.out.println(new BCryptPasswordEncoder().encode("YourStrongPassword"));
+```
+
+Use the printed hash as `STAYSMART_ADMIN_PASSWORD_HASH`.
+
+### Local run example (PowerShell)
+
+```powershell
+$env:STAYSMART_ADMIN_USERNAME="admin"
+$env:STAYSMART_ADMIN_PASSWORD_HASH="<bcrypt-hash>"
+$env:STAYSMART_SPREADSHEET_ID="<sheet-id>"
+$env:STAYSMART_FEEDBACK_DRIVE_FOLDER_ID="<drive-folder-id>"
+$env:STAYSMART_CORS_ALLOWED_ORIGINS="http://localhost:4200"
+$env:GOOGLE_APPLICATION_CREDENTIALS="E:\gcp\staysmart\google-credentials.json"
+.\mvnw.cmd spring-boot:run
+```
+
 ### Reference Documentation
 For further reference, please consider the following sections:
 

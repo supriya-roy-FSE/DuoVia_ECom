@@ -10,7 +10,7 @@ import java.util.Arrays;
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
-    @Value("${staysmart.cors.allowed-origin-patterns:http://localhost:4200,http://127.0.0.1:4200,http://0.0.0.0:4200,https://*.github.io,https://*.onrender.com}")
+    @Value("${staysmart.cors.allowed-origin-patterns:http://localhost:4200}")
     private String allowedOriginPatterns;
 
     @Override

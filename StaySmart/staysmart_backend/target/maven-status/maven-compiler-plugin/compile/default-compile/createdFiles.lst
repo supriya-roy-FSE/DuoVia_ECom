@@ -22,6 +22,7 @@ com\staysmart\stay_smart\dto\UserLoginRequest.class
 com\staysmart\stay_smart\storage\DatabaseDataStore.class
 com\staysmart\stay_smart\dto\CheckoutResponse.class
 com\staysmart\stay_smart\entity\OrderEntity.class
+com\staysmart\stay_smart\storage\GoogleDriveImageService.class
 com\staysmart\stay_smart\exception\CheckoutExceptionHandler.class
 com\staysmart\stay_smart\config\WebConfig.class
 com\staysmart\stay_smart\storage\StorageConfig.class

@@ -122,6 +122,7 @@ export interface OrderInquiryResponse {
 export interface UserSession {
   userId: string;
   userSkSeq?: number | null;
+  authToken?: string | null;
   name: string;
   email: string;
   phone: string;
@@ -180,6 +181,7 @@ export interface CustomerOrderRecord {
 export interface LoggedInUser {
   userId: string;
   userSkSeq?: number | null;
+  authToken?: string | null;
   userName: string;
   userEmail: string;
   phone: string;
@@ -190,6 +192,7 @@ export interface LoggedInUser {
 export interface UserLoginResponse {
   success: boolean;
   message: string;
+  authToken?: string | null;
   user: LoggedInUser;
 }
 

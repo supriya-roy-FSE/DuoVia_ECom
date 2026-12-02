@@ -525,4 +525,49 @@ public class GoogleSheetsDataStore implements DataStore {
             throw new IllegalStateException("Failed to read users from Google Sheets", e);
         }
     }
+
+    @Override
+    public boolean updateUserPassword(String userId, String hashedPassword) {
+        if (userId == null || userId.isBlank() || hashedPassword == null || hashedPassword.isBlank()) {
+            return false;
+        }
+
+        try {
+            ValueRange response = sheetsService.spreadsheets().values()
+                    .get(properties.getSpreadsheetId(), properties.getUsersSheet() + "!A2:I")
+                    .execute();
+
+            List<List<Object>> rows = response.getValues();
+            if (rows == null || rows.isEmpty()) {
+                return false;
+            }
+
+            for (int index = 0; index < rows.size(); index++) {
+                List<Object> row = rows.get(index);
+                if (row == null || row.size() <= 5 || row.get(5) == null) {
+                    continue;
+                }
+
+                String currentUserId = String.valueOf(row.get(5)).trim();
+                if (!userId.equalsIgnoreCase(currentUserId)) {
+                    continue;
+                }
+
+                int sheetRowNumber = index + 2;
+                sheetsService.spreadsheets().values()
+                        .update(
+                                properties.getSpreadsheetId(),
+                                properties.getUsersSheet() + "!G" + sheetRowNumber,
+                                new ValueRange().setValues(List.of(List.of(normalizeCellValue(hashedPassword))))
+                        )
+                        .setValueInputOption("USER_ENTERED")
+                        .execute();
+                return true;
+            }
+
+            return false;
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to update user password in Google Sheets", e);
+        }
+    }
 }

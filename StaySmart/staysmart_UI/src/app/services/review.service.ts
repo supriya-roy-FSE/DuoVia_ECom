@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { CustomerReview, ReviewSubmission, ReviewSubmissionResponse } from '../models/review.model';
@@ -12,26 +13,55 @@ export class ReviewService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/api`;
 
-  submitReview(review: ReviewSubmission): Observable<ReviewSubmissionResponse> {
-    const payload = {
-      customerName: review.customerName,
-      email: review.email,
-      message: review.reviewText,
-      rating: review.rating,
-      photoUrl: review.photoUrl || ''
-    };
+  submitReview(review: ReviewSubmission, photoFile?: File | null): Observable<ReviewSubmissionResponse> {
+    const formData = new FormData();
+    formData.append('customerName', review.customerName);
+    formData.append('email', review.email);
+    formData.append('message', review.reviewText);
+    formData.append('rating', String(review.rating));
 
-    return this.http.post<{ id?: number }>(`${this.baseUrl}/feedback`, payload).pipe(
+    if (photoFile) {
+      formData.append('photo', photoFile);
+    }
+
+    return this.http.post<{ id?: number }>(`${this.baseUrl}/feedback`, formData).pipe(
       map(response => ({
         success: true,
         message: 'Review submitted successfully.',
         reviewId: response?.id ? `REV-${response.id}` : `REV-${Date.now()}`
       })),
-      catchError(() => of({
+      catchError((error: HttpErrorResponse) => of({
         success: false,
-        message: 'Your review was saved but the review system is currently unavailable. Please try again later.',
+        message: error?.error?.message || error?.error?.userMessage || 'Your review was saved but the review system is currently unavailable. Please try again later.',
         reviewId: `REV-${Date.now()}`
       }))
+    );
+  }
+
+  getRecentReviews(): Observable<CustomerReview[]> {
+    return this.http.get<Array<{ id?: number; customerName?: string; message?: string; rating?: number; photoUrl?: string; createdAt?: string }>>(`${this.baseUrl}/feedback/recent`).pipe(
+      map(items => {
+        return (items || [])
+          .filter(item => !!item.message && !!item.photoUrl)
+          .map(item => ({
+          reviewId: `REV-${item.id ?? Date.now()}`,
+          customerName: item.customerName || 'DuoVia Customer',
+          email: '',
+          mobile: '',
+          productId: '',
+          productName: 'StaySmart Tee',
+          productCategory: 'men' as const,
+          size: '',
+          rating: item.rating ?? 5,
+          reviewText: item.message || '',
+          photoUrl: item.photoUrl || '',
+          submittedAt: item.createdAt || new Date().toISOString(),
+          status: 'approved' as const,
+          publishOnHome: true,
+          homeOrder: 0
+        }));
+      }),
+      catchError(() => of([]))
     );
   }
 

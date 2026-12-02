@@ -33,6 +33,7 @@ export interface ReviewSubmission {
   rating: number;
   reviewText: string;
   photoUrl?: string;
+  photoFile?: File | null;
   submittedAt?: string;
 }
 

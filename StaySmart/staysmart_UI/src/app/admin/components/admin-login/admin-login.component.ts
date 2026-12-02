@@ -41,13 +41,13 @@ export class AdminLoginComponent {
       next: response => {
         this.isSubmitting.set(false);
 
-        if (response.success) {
-          this.authService.login(user, pass);
+        if (response.success && response.authToken) {
+          this.authService.login(response.authToken);
           this.router.navigate(['/admin/dashboard']);
           return;
         }
 
-        this.errorMessage.set(response.message || 'Invalid credentials. Username and password are case sensitive.');
+        this.errorMessage.set(response.message || 'Invalid credentials.');
       },
       error: () => {
         this.isSubmitting.set(false);

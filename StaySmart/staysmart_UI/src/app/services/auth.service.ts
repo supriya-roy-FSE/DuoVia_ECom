@@ -60,6 +60,7 @@ export class AuthService {
           const session: UserSession = {
             userId: response.user.userId,
             userSkSeq: response.user.userSkSeq ?? null,
+            authToken: response.authToken ?? null,
             name: response.user.userName,
             email: response.user.userEmail,
             phone: response.user.phone,
@@ -86,6 +87,10 @@ export class AuthService {
 
   getCurrentUser(): UserSession | null {
     return this.currentUser();
+  }
+
+  getAuthToken(): string | null {
+    return this.currentUser()?.authToken ?? null;
   }
 
   private loadSession(): UserSession | null {

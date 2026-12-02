@@ -3,29 +3,51 @@ package com.staysmart.stay_smart.controller;
 import com.staysmart.stay_smart.dto.CheckoutResponse;
 import com.staysmart.stay_smart.dto.FeedbackRequest;
 import com.staysmart.stay_smart.dto.OrderRequest;
+import com.staysmart.stay_smart.dto.PublicFeedbackResponse;
 import com.staysmart.stay_smart.entity.FeedbackEntity;
 import com.staysmart.stay_smart.entity.OrderEntity;
 import com.staysmart.stay_smart.exception.CheckoutException;
+import com.staysmart.stay_smart.security.AuthSession;
 import com.staysmart.stay_smart.storage.DataStore;
+import com.staysmart.stay_smart.storage.GoogleDriveImageService;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api")
 public class AdminDataController {
 
     private final DataStore dataStore;
+    private final GoogleDriveImageService googleDriveImageService;
 
-    public AdminDataController(DataStore dataStore) {
+    public AdminDataController(DataStore dataStore, GoogleDriveImageService googleDriveImageService) {
         this.dataStore = dataStore;
+        this.googleDriveImageService = googleDriveImageService;
     }
 
     @PostMapping("/orders")
-    public ResponseEntity<CheckoutResponse> createOrder(@RequestBody OrderRequest request) {
+    public ResponseEntity<CheckoutResponse> createOrder(Authentication authentication, @RequestBody OrderRequest request) {
         if (request == null) {
             throw new CheckoutException("VALIDATION_FAILED", "Please provide valid order details.", "Request body was empty");
+        }
+
+        if (!canAccessUser(authentication, request.getUserSkSeq())) {
+            return ResponseEntity.status(403).body(new CheckoutResponse(
+                    false,
+                    null,
+                    "You are not allowed to create orders for this account.",
+                    "FORBIDDEN",
+                    null
+            ));
         }
 
         if (request.getCustomerName() == null || request.getCustomerName().isBlank() ||
@@ -89,7 +111,38 @@ public class AdminDataController {
         return updated == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(updated);
     }
 
-    @PostMapping("/feedback")
+    @PostMapping(value = "/feedback", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<FeedbackEntity> createFeedback(
+            @RequestParam String customerName,
+            @RequestParam String email,
+            @RequestParam String message,
+            @RequestParam Integer rating,
+            @RequestParam(value = "photo", required = false) MultipartFile photo
+    ) {
+        try {
+            String photoUrl = googleDriveImageService.uploadFeedbackImage(photo);
+            FeedbackEntity feedback = new FeedbackEntity(customerName, email, message, rating, photoUrl);
+            FeedbackEntity saved = dataStore.saveFeedback(feedback);
+            return ResponseEntity.ok(saved);
+        } catch (Exception ex) {
+            String rootCause = ex.getMessage() == null ? "Unknown upload error" : ex.getMessage();
+            String normalized = rootCause.toLowerCase();
+            if (normalized.contains("storagequotaexceeded") || normalized.contains("service accounts do not have storage quota")) {
+                throw new CheckoutException(
+                        "DRIVE_QUOTA_EXCEEDED",
+                        "Google Drive quota is not available for service-account My Drive uploads. Use the Feedback folder in a Shared Drive owned by Duoviaedutech@gmail.com and share access with the service account.",
+                        rootCause
+                );
+            }
+            throw new CheckoutException(
+                    "FEEDBACK_UPLOAD_FAILED",
+                    "Unable to upload feedback image right now. Please try again later.",
+                    rootCause
+            );
+        }
+    }
+
+    @PostMapping(value = "/feedback", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<FeedbackEntity> createFeedback(@RequestBody FeedbackRequest request) {
         FeedbackEntity feedback = new FeedbackEntity(
                 request.getCustomerName(),
@@ -108,8 +161,24 @@ public class AdminDataController {
         return ResponseEntity.ok(dataStore.findAllFeedback());
     }
 
+    @GetMapping("/feedback/recent")
+    public ResponseEntity<List<PublicFeedbackResponse>> getRecentFeedbacks() {
+        LocalDateTime cutoff = LocalDateTime.now().minusMonths(6);
+        List<PublicFeedbackResponse> recentFeedback = dataStore.findAllFeedback().stream()
+                .filter(feedback -> feedback.getCreatedAt() != null && !feedback.getCreatedAt().isBefore(cutoff))
+                .sorted(Comparator.comparing(FeedbackEntity::getCreatedAt).reversed())
+                .limit(6)
+                .map(PublicFeedbackResponse::from)
+                .toList();
+        return ResponseEntity.ok(recentFeedback);
+    }
+
     @GetMapping("/orders/user/{userSkSeq}")
-    public ResponseEntity<List<OrderEntity>> getOrdersByUserSkSeq(@PathVariable Long userSkSeq) {
+    public ResponseEntity<List<OrderEntity>> getOrdersByUserSkSeq(Authentication authentication, @PathVariable Long userSkSeq) {
+        if (!canAccessUser(authentication, userSkSeq)) {
+            return ResponseEntity.status(403).build();
+        }
+
         List<OrderEntity> orders = dataStore.findAllOrders().stream()
                 .filter(order -> order.getUserSkSeq() != null && userSkSeq.equals(order.getUserSkSeq()))
                 .toList();
@@ -117,11 +186,36 @@ public class AdminDataController {
     }
 
     @GetMapping("/orders/user-sk-seq/{userSkSeq}")
-    public ResponseEntity<List<OrderEntity>> getOrdersByUserSkSeqAlias(@PathVariable Long userSkSeq) {
+    public ResponseEntity<List<OrderEntity>> getOrdersByUserSkSeqAlias(Authentication authentication, @PathVariable Long userSkSeq) {
+        if (!canAccessUser(authentication, userSkSeq)) {
+            return ResponseEntity.status(403).build();
+        }
+
         List<OrderEntity> orders = dataStore.findAllOrders().stream()
                 .filter(order -> order.getUserSkSeq() != null && userSkSeq.equals(order.getUserSkSeq()))
                 .toList();
 
         return ResponseEntity.ok(orders);
+    }
+
+    private boolean canAccessUser(Authentication authentication, Long userSkSeq) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return false;
+        }
+
+        if (authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).anyMatch("ROLE_ADMIN"::equals)) {
+            return true;
+        }
+
+        if (userSkSeq == null) {
+            return false;
+        }
+
+        Object principal = authentication.getPrincipal();
+        if (!(principal instanceof AuthSession authSession)) {
+            return false;
+        }
+
+        return Objects.equals(authSession.userSkSeq(), userSkSeq);
     }
 }

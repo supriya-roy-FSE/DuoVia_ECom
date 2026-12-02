@@ -1,5 +1,7 @@
 package com.staysmart.stay_smart.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 public class UserEntity {
     private Long userSkSeq;
     private String userName;
@@ -7,6 +9,7 @@ public class UserEntity {
     private String phone;
     private String address;
     private String userId;
+    @JsonIgnore
     private String password;
     private String status = "ACTIVE";
     private String createDate;

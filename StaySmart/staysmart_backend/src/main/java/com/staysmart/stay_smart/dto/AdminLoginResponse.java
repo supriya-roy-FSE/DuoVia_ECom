@@ -4,11 +4,13 @@ public class AdminLoginResponse {
     private boolean success;
     private String message;
     private String redirectTo;
+    private String authToken;
 
-    public AdminLoginResponse(boolean success, String message, String redirectTo) {
+    public AdminLoginResponse(boolean success, String message, String redirectTo, String authToken) {
         this.success = success;
         this.message = message;
         this.redirectTo = redirectTo;
+        this.authToken = authToken;
     }
 
     public boolean isSuccess() {
@@ -33,5 +35,13 @@ public class AdminLoginResponse {
 
     public void setRedirectTo(String redirectTo) {
         this.redirectTo = redirectTo;
+    }
+
+    public String getAuthToken() {
+        return authToken;
+    }
+
+    public void setAuthToken(String authToken) {
+        this.authToken = authToken;
     }
 }
