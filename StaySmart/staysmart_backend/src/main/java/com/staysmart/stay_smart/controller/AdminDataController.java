@@ -17,14 +17,26 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 @RestController
 @RequestMapping("/api")
 public class AdminDataController {
+
+    private static final Pattern DRIVE_FILE_ID_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{10,}$");
+    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build();
 
     private final DataStore dataStore;
     private final GoogleDriveImageService googleDriveImageService;
@@ -125,12 +137,19 @@ public class AdminDataController {
             FeedbackEntity saved = dataStore.saveFeedback(feedback);
             return ResponseEntity.ok(saved);
         } catch (Exception ex) {
-            String rootCause = ex.getMessage() == null ? "Unknown upload error" : ex.getMessage();
+            String rootCause = resolveRootCauseMessage(ex);
             String normalized = rootCause.toLowerCase();
             if (normalized.contains("storagequotaexceeded") || normalized.contains("service accounts do not have storage quota")) {
                 throw new CheckoutException(
                         "DRIVE_QUOTA_EXCEEDED",
                         "Google Drive quota is not available for service-account My Drive uploads. Use the Feedback folder in a Shared Drive owned by Duoviaedutech@gmail.com and share access with the service account.",
+                        rootCause
+                );
+            }
+            if (normalized.contains("file not found") || normalized.contains("not found") || normalized.contains("insufficient permissions") || normalized.contains("forbidden") || normalized.contains("access denied")) {
+                throw new CheckoutException(
+                        "DRIVE_FOLDER_ACCESS_FAILED",
+                        "Unable to upload feedback image because the configured Drive folder is not accessible by the service account. Share the folder with editor access to the service-account email from your Google credentials file.",
                         rootCause
                 );
             }
@@ -163,14 +182,42 @@ public class AdminDataController {
 
     @GetMapping("/feedback/recent")
     public ResponseEntity<List<PublicFeedbackResponse>> getRecentFeedbacks() {
-        LocalDateTime cutoff = LocalDateTime.now().minusMonths(6);
         List<PublicFeedbackResponse> recentFeedback = dataStore.findAllFeedback().stream()
-                .filter(feedback -> feedback.getCreatedAt() != null && !feedback.getCreatedAt().isBefore(cutoff))
+                .filter(feedback -> feedback.getCreatedAt() != null)
                 .sorted(Comparator.comparing(FeedbackEntity::getCreatedAt).reversed())
                 .limit(6)
                 .map(PublicFeedbackResponse::from)
                 .toList();
         return ResponseEntity.ok(recentFeedback);
+    }
+
+    @GetMapping("/feedback/image/{fileId}")
+    public ResponseEntity<byte[]> getFeedbackImage(@PathVariable String fileId) {
+        if (fileId == null || !DRIVE_FILE_ID_PATTERN.matcher(fileId).matches()) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        try {
+            String driveUrl = "https://drive.google.com/uc?export=view&id=" + URLEncoder.encode(fileId, StandardCharsets.UTF_8);
+            HttpRequest request = HttpRequest.newBuilder(URI.create(driveUrl)).GET().build();
+            HttpResponse<byte[]> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofByteArray());
+
+            if (response.statusCode() < 200 || response.statusCode() >= 300 || response.body() == null || response.body().length == 0) {
+                return ResponseEntity.notFound().build();
+            }
+
+            String contentType = response.headers().firstValue("Content-Type").orElse(MediaType.IMAGE_JPEG_VALUE);
+            MediaType mediaType;
+            try {
+                mediaType = MediaType.parseMediaType(contentType);
+            } catch (Exception ignored) {
+                mediaType = MediaType.IMAGE_JPEG;
+            }
+
+            return ResponseEntity.ok().contentType(mediaType).body(response.body());
+        } catch (Exception ex) {
+            return ResponseEntity.notFound().build();
+        }
     }
 
     @GetMapping("/orders/user/{userSkSeq}")
@@ -217,5 +264,17 @@ public class AdminDataController {
         }
 
         return Objects.equals(authSession.userSkSeq(), userSkSeq);
+    }
+
+    private String resolveRootCauseMessage(Throwable throwable) {
+        Throwable current = throwable;
+        String message = null;
+        while (current != null) {
+            if (current.getMessage() != null && !current.getMessage().isBlank()) {
+                message = current.getMessage();
+            }
+            current = current.getCause();
+        }
+        return message == null ? "Unknown upload error" : message;
     }
 }

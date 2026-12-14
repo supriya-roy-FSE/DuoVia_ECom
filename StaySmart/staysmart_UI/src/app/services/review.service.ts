@@ -41,27 +41,30 @@ export class ReviewService {
   getRecentReviews(): Observable<CustomerReview[]> {
     return this.http.get<Array<{ id?: number; customerName?: string; message?: string; rating?: number; photoUrl?: string; createdAt?: string }>>(`${this.baseUrl}/feedback/recent`).pipe(
       map(items => {
-        return (items || [])
-          .filter(item => !!item.message && !!item.photoUrl)
+        const dummyReview = this.getFeaturedReviews()[0];
+        const liveReviews = (items || [])
+          .filter(item => !!item.message)
           .map(item => ({
-          reviewId: `REV-${item.id ?? Date.now()}`,
-          customerName: item.customerName || 'DuoVia Customer',
-          email: '',
-          mobile: '',
-          productId: '',
-          productName: 'StaySmart Tee',
-          productCategory: 'men' as const,
-          size: '',
-          rating: item.rating ?? 5,
-          reviewText: item.message || '',
-          photoUrl: item.photoUrl || '',
-          submittedAt: item.createdAt || new Date().toISOString(),
-          status: 'approved' as const,
-          publishOnHome: true,
-          homeOrder: 0
-        }));
+            reviewId: `REV-${item.id ?? Date.now()}`,
+            customerName: item.customerName || 'DuoVia Customer',
+            email: '',
+            mobile: '',
+            productId: '',
+            productName: 'StaySmart Tee',
+            productCategory: 'men' as const,
+            size: '',
+            rating: item.rating ?? 5,
+            reviewText: item.message || '',
+            photoUrl: this.toRenderablePhotoUrl(item.photoUrl) || dummyReview.photoUrl,
+            submittedAt: item.createdAt || new Date().toISOString(),
+            status: 'approved' as const,
+            publishOnHome: true,
+            homeOrder: 0
+          }));
+
+        return [dummyReview, ...liveReviews];
       }),
-      catchError(() => of([]))
+      catchError(() => of(this.getFeaturedReviews().slice(0, 1)))
     );
   }
 
@@ -148,5 +151,16 @@ export class ReviewService {
         homeOrder: 4
       }
     ];
+  }
+
+  private toRenderablePhotoUrl(photoUrl?: string): string {
+    if (!photoUrl) return '';
+
+    const driveMatch = photoUrl.match(/(?:\/d\/|id=)([^/&?#]+)/);
+    if (driveMatch?.[1]) {
+      return `${this.baseUrl}/feedback/image/${encodeURIComponent(driveMatch[1])}`;
+    }
+
+    return photoUrl;
   }
 }

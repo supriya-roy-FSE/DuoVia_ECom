@@ -1,6 +1,7 @@
 package com.staysmart.stay_smart.storage;
 
 import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
+import com.google.api.client.googleapis.json.GoogleJsonResponseException;
 import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.services.sheets.v4.Sheets;
 import com.google.api.services.sheets.v4.SheetsScopes;
@@ -19,10 +20,15 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 @Repository
 @Primary
@@ -139,8 +145,8 @@ public class GoogleSheetsDataStore implements DataStore {
             "email",
             "message",
             "rating",
-            "photoUrl",
-            "createdAt"
+            "createdAt",
+            "PhotoUrl"
     };
 
     private static final String[] USER_COLUMNS = {
@@ -176,8 +182,8 @@ public class GoogleSheetsDataStore implements DataStore {
         row.add(normalizeCellValue(feedback.getEmail()));
         row.add(normalizeCellValue(feedback.getMessage()));
         row.add(normalizeCellValue(feedback.getRating()));
-        row.add(normalizeCellValue(feedback.getPhotoUrl()));
         row.add(normalizeCellValue(feedback.getCreatedAt() == null ? null : feedback.getCreatedAt().toString()));
+        row.add(normalizeCellValue(feedback.getPhotoUrl()));
         return row;
     }
 
@@ -205,6 +211,61 @@ public class GoogleSheetsDataStore implements DataStore {
             text = "'" + text;
         }
         return text;
+    }
+
+    private String buildSheetRange(String sheetName, String cellRange) {
+        String normalizedSheetName = sheetName == null ? "" : sheetName.trim();
+        String escapedSheetName = normalizedSheetName.replace("'", "''");
+        return "'" + escapedSheetName + "'!" + cellRange;
+    }
+
+    private List<String> feedbackSheetCandidates() {
+        Set<String> candidates = new LinkedHashSet<>();
+        candidates.add(properties.getFeedbackSheet());
+        candidates.add("feedback");
+        candidates.add("Feedback0");
+        candidates.add("023");
+
+        return candidates.stream()
+                .filter(name -> name != null && !name.isBlank())
+                .map(String::trim)
+                .toList();
+    }
+
+    private boolean isRangeParseError(Exception ex) {
+        if (!(ex instanceof GoogleJsonResponseException responseException)) {
+            return false;
+        }
+
+        String details = responseException.getDetails() == null
+                ? ""
+                : String.valueOf(responseException.getDetails().getMessage());
+
+        return responseException.getStatusCode() == 400 && details.toLowerCase().contains("unable to parse range");
+    }
+
+    private ValueRange readFeedbackValuesWithFallback() throws Exception {
+        Exception lastRangeError = null;
+
+        for (String sheetName : feedbackSheetCandidates()) {
+            try {
+                return sheetsService.spreadsheets().values()
+                        .get(properties.getSpreadsheetId(), buildSheetRange(sheetName, "A2:G"))
+                        .execute();
+            } catch (Exception ex) {
+                if (isRangeParseError(ex)) {
+                    lastRangeError = ex;
+                    continue;
+                }
+                throw ex;
+            }
+        }
+
+        if (lastRangeError != null) {
+            throw lastRangeError;
+        }
+
+        return new ValueRange();
     }
 
     private String parseStringCell(List<Object> row, int index) {
@@ -260,6 +321,18 @@ public class GoogleSheetsDataStore implements DataStore {
             return LocalDateTime.parse(value);
         } catch (Exception ex) {
             return LocalDateTime.now();
+        }
+    }
+
+    private LocalDate parseDateCell(List<Object> row, int index) {
+        String value = parseStringCell(row, index);
+        if (value == null) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(value, DateTimeFormatter.ISO_DATE);
+        } catch (Exception e) {
+            return null;
         }
     }
 
@@ -386,7 +459,7 @@ public class GoogleSheetsDataStore implements DataStore {
 
         try {
             sheetsService.spreadsheets().values()
-                    .append(properties.getSpreadsheetId(), properties.getFeedbackSheet() + "!A:G", new ValueRange().setValues(List.of(row)))
+                    .append(properties.getSpreadsheetId(), buildSheetRange(properties.getFeedbackSheet(), "A:G"), new ValueRange().setValues(List.of(row)))
                     .setValueInputOption("USER_ENTERED")
                     .setInsertDataOption("INSERT_ROWS")
                     .execute();
@@ -400,9 +473,7 @@ public class GoogleSheetsDataStore implements DataStore {
     @Override
     public List<FeedbackEntity> findAllFeedback() {
         try {
-            ValueRange response = sheetsService.spreadsheets().values()
-                    .get(properties.getSpreadsheetId(), properties.getFeedbackSheet() + "!A2:G")
-                    .execute();
+            ValueRange response = readFeedbackValuesWithFallback();
 
             List<FeedbackEntity> feedbacks = new ArrayList<>();
             List<List<Object>> rows = response.getValues();
@@ -413,20 +484,52 @@ public class GoogleSheetsDataStore implements DataStore {
             for (List<Object> row : rows) {
                 if (row == null || row.isEmpty()) continue;
                 FeedbackEntity feedback = new FeedbackEntity();
-                feedback.setId(row.size() > 0 && row.get(0) != null ? Long.valueOf(String.valueOf(row.get(0))) : null);
-                feedback.setCustomerName(row.size() > 1 && row.get(1) != null ? String.valueOf(row.get(1)) : null);
-                feedback.setEmail(row.size() > 2 && row.get(2) != null ? String.valueOf(row.get(2)) : null);
-                feedback.setMessage(row.size() > 3 && row.get(3) != null ? String.valueOf(row.get(3)) : null);
-                feedback.setRating(row.size() > 4 && row.get(4) != null ? Integer.valueOf(String.valueOf(row.get(4))) : null);
-                feedback.setPhotoUrl(row.size() > 5 && row.get(5) != null ? String.valueOf(row.get(5)) : null);
 
-                String createdAt = row.size() > 6 && row.get(6) != null ? String.valueOf(row.get(6)) : null;
-                feedback.setCreatedAt(createdAt != null ? LocalDateTime.parse(createdAt) : LocalDateTime.now());
+                String idValue = row.size() > 0 && row.get(0) != null ? String.valueOf(row.get(0)).trim() : null;
+                try {
+                    feedback.setId(idValue == null || idValue.isBlank() ? null : Long.valueOf(idValue));
+                } catch (NumberFormatException ex) {
+                    feedback.setId(null);
+                }
+
+                feedback.setCustomerName(row.size() > 1 && row.get(1) != null ? String.valueOf(row.get(1)).trim() : null);
+                feedback.setEmail(row.size() > 2 && row.get(2) != null ? String.valueOf(row.get(2)).trim() : null);
+                feedback.setMessage(row.size() > 3 && row.get(3) != null ? String.valueOf(row.get(3)).trim() : null);
+
+                String ratingValue = row.size() > 4 && row.get(4) != null ? String.valueOf(row.get(4)).trim() : null;
+                try {
+                    feedback.setRating(ratingValue == null || ratingValue.isBlank() ? 5 : Integer.valueOf(ratingValue));
+                } catch (NumberFormatException ex) {
+                    feedback.setRating(5);
+                }
+
+                String createdAtValue = row.size() > 5 && row.get(5) != null ? String.valueOf(row.get(5)).trim() : null;
+                feedback.setCreatedAt(parseFeedbackDate(createdAtValue));
+                feedback.setPhotoUrl(row.size() > 6 && row.get(6) != null ? String.valueOf(row.get(6)).trim() : null);
+
                 feedbacks.add(feedback);
             }
             return feedbacks;
         } catch (Exception e) {
-            throw new IllegalStateException("Failed to read feedback from Google Sheets", e);
+            return new ArrayList<>();
+        }
+    }
+
+    private LocalDateTime parseFeedbackDate(String value) {
+        if (value == null || value.isBlank()) {
+            return LocalDateTime.now();
+        }
+
+        try {
+            return LocalDateTime.parse(value);
+        } catch (Exception ignored) {
+        }
+
+        try {
+            LocalDate date = LocalDate.parse(value, DateTimeFormatter.ofPattern("M/d/yyyy"));
+            return date.atStartOfDay();
+        } catch (Exception ignored) {
+            return LocalDateTime.now();
         }
     }
 

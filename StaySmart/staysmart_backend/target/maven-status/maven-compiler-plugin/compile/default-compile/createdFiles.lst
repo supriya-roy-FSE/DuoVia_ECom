@@ -1,6 +1,8 @@
 com\staysmart\stay_smart\controller\UserController.class
+com\staysmart\stay_smart\dto\PublicFeedbackResponse.class
 com\staysmart\stay_smart\entity\UserEntity.class
 com\staysmart\stay_smart\storage\DataStore.class
+com\staysmart\stay_smart\dto\UserProfileResponse.class
 com\staysmart\stay_smart\controller\AdminController.class
 com\staysmart\stay_smart\repository\OrderRepository.class
 com\staysmart\stay_smart\dto\AdminLoginRequest.class
@@ -11,10 +13,13 @@ com\staysmart\stay_smart\controller\AdminDataController.class
 com\staysmart\stay_smart\repository\FeedbackRepository.class
 com\staysmart\stay_smart\dto\UserRequest.class
 com\staysmart\stay_smart\dto\UserLoginResponse.class
+com\staysmart\stay_smart\security\BearerTokenAuthenticationFilter.class
 com\staysmart\stay_smart\entity\FeedbackEntity.class
 com\staysmart\stay_smart\controller\FrontendController.class
 com\staysmart\stay_smart\dto\AdminLoginResponse.class
+com\staysmart\stay_smart\security\AuthSessionService.class
 com\staysmart\stay_smart\exception\CheckoutException.class
+com\staysmart\stay_smart\security\AuthSession.class
 com\staysmart\stay_smart\storage\GoogleSheetsDataStore.class
 com\staysmart\stay_smart\dto\OrderRequest.class
 com\staysmart\stay_smart\config\SecurityConfig.class
@@ -24,5 +29,6 @@ com\staysmart\stay_smart\dto\CheckoutResponse.class
 com\staysmart\stay_smart\entity\OrderEntity.class
 com\staysmart\stay_smart\storage\GoogleDriveImageService.class
 com\staysmart\stay_smart\exception\CheckoutExceptionHandler.class
+com\staysmart\stay_smart\config\RuntimeConfigValidator.class
 com\staysmart\stay_smart\config\WebConfig.class
 com\staysmart\stay_smart\storage\StorageConfig.class

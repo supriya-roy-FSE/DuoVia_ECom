@@ -17,7 +17,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
@@ -27,7 +26,6 @@ import java.util.List;
 public class GoogleDriveImageService {
 
     private static final String DEFAULT_CONTENT_TYPE = "application/octet-stream";
-    private static final DateTimeFormatter SUBFOLDER_DATE_FORMAT = DateTimeFormatter.ofPattern("ddMMyyyy");
     private static final DateTimeFormatter FILE_TIMESTAMP_FORMAT = DateTimeFormatter.ofPattern("ddMMyyyy_HHmmss");
 
     private final GoogleSheetsProperties properties;
@@ -45,11 +43,10 @@ public class GoogleDriveImageService {
 
         try {
             String folderId = resolveFeedbackFolderId();
-            String dailySubfolderId = resolveOrCreateDailySubfolderId(folderId);
 
             File metadata = new File();
             metadata.setName(buildFileName(imageFile.getOriginalFilename()));
-            metadata.setParents(List.of(dailySubfolderId));
+            metadata.setParents(List.of(folderId));
 
             String contentType = imageFile.getContentType();
             InputStreamContent mediaContent = new InputStreamContent(
@@ -161,50 +158,7 @@ public class GoogleDriveImageService {
             throw new IllegalStateException("Configured feedback Drive ID is not a folder: " + configuredFolderId);
         }
 
-        String expectedFolderName = properties.getFeedbackDriveFolderName();
-        if (expectedFolderName != null && !expectedFolderName.isBlank()) {
-            String actualFolderName = folder.getName();
-            if (actualFolderName == null || !expectedFolderName.trim().equalsIgnoreCase(actualFolderName.trim())) {
-                throw new IllegalStateException(
-                        "Configured feedback Drive folder name mismatch. expected='" + expectedFolderName + "', actual='" + actualFolderName + "'"
-                );
-            }
-        }
-
         return configuredFolderId;
-    }
-
-    private String resolveOrCreateDailySubfolderId(String parentFolderId) throws Exception {
-        String dailyFolderName = LocalDate.now().format(SUBFOLDER_DATE_FORMAT);
-        String escapedFolderName = dailyFolderName.replace("'", "\\'");
-        String query = "mimeType = 'application/vnd.google-apps.folder' and trashed = false and name = '"
-                + escapedFolderName + "' and '" + parentFolderId + "' in parents";
-
-        List<File> matchingFolders = driveService.files().list()
-                .setQ(query)
-                .setPageSize(1)
-            .setIncludeItemsFromAllDrives(true)
-            .setSupportsAllDrives(true)
-                .setFields("files(id, name)")
-                .execute()
-                .getFiles();
-
-        if (matchingFolders != null && !matchingFolders.isEmpty()) {
-            return matchingFolders.get(0).getId();
-        }
-
-        File folderMetadata = new File();
-        folderMetadata.setName(dailyFolderName);
-        folderMetadata.setMimeType("application/vnd.google-apps.folder");
-        folderMetadata.setParents(List.of(parentFolderId));
-
-        File createdFolder = driveService.files()
-                .create(folderMetadata)
-            .setSupportsAllDrives(true)
-                .setFields("id")
-                .execute();
-
-        return createdFolder.getId();
     }
 
     private String buildFileName(String originalName) {

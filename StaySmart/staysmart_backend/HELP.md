@@ -6,11 +6,14 @@ The backend now validates required runtime config at startup and fails fast if c
 
 ### Required environment variables
 
-- `STAYSMART_ADMIN_USERNAME` - admin login username
-- `STAYSMART_ADMIN_PASSWORD_HASH` - BCrypt hash for admin password
 - `STAYSMART_SPREADSHEET_ID` - Google Sheets spreadsheet ID
 - `STAYSMART_FEEDBACK_DRIVE_FOLDER_ID` - Google Drive folder ID for feedback images
 - `STAYSMART_CORS_ALLOWED_ORIGINS` - comma-separated explicit origins (no `*`)
+
+Admin variables are required when running with `prod` profile:
+
+- `STAYSMART_ADMIN_USERNAME` - admin login username
+- `STAYSMART_ADMIN_PASSWORD_HASH` - BCrypt hash for admin password
 
 Provide Google credentials with one of:
 

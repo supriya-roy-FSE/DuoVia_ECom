@@ -7,9 +7,9 @@ public class GoogleSheetsProperties {
     private String spreadsheetId;
     private String credentialsFile;
     private String ordersSheet = "Order";
-    private String feedbackSheet = "Feedback";
+    private String feedbackSheet = "feedback0";
     private String usersSheet = "User";
-    private String feedbackDriveFolderName = "feedback";
+    private String feedbackDriveFolderName = "";
     private String feedbackDriveFolderId;
 
     public String getSpreadsheetId() {
