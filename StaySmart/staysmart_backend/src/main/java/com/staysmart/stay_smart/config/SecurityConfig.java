@@ -35,6 +35,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/feedback/recent", "/api/feedback/recent/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/admin/login", "/api/users/register", "/api/users/login", "/api/feedback").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/admin/health", "/api/feedback/recent").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/orders", "/api/orders/*").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/orders/*/status").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/orders/user/**", "/api/orders/user-sk-seq/**").authenticated()

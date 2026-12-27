@@ -1,10 +1,18 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [
+        provideRouter([{ path: 'admin/login', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting()
+      ],
     }).compileComponents();
   });
 
@@ -14,10 +22,49 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render title', async () => {
+  it('shows the countdown when the backend switch is ON', () => {
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, DuoVia_ECom');
+    const http = TestBed.inject(HttpTestingController);
+
+    fixture.detectChanges();
+    http.expectOne('http://localhost:8080/api/public/maintenance-status').flush({
+      maintenancePageStatus: 'ON',
+      enabled: true
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-launch-countdown')).toBeTruthy();
+  });
+
+  it('shows the main app when the backend switch is OFF', () => {
+    const fixture = TestBed.createComponent(App);
+    const http = TestBed.inject(HttpTestingController);
+
+    fixture.detectChanges();
+    http.expectOne('http://localhost:8080/api/public/maintenance-status').flush({
+      maintenancePageStatus: 'OFF',
+      enabled: false
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-launch-countdown')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-header')).toBeTruthy();
+  });
+
+  it('keeps the admin login reachable while maintenance is ON', async () => {
+    const fixture = TestBed.createComponent(App);
+    const http = TestBed.inject(HttpTestingController);
+    const router = TestBed.inject(Router);
+
+    fixture.detectChanges();
+    http.expectOne('http://localhost:8080/api/public/maintenance-status').flush({
+      maintenancePageStatus: 'ON',
+      enabled: true
+    });
+
+    await router.navigateByUrl('/admin/login');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('app-launch-countdown')).toBeNull();
   });
 });

@@ -3,7 +3,7 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
 export const serverRoutes: ServerRoute[] = [
   {
     path: '',
-    renderMode: RenderMode.Prerender
+    renderMode: RenderMode.Server
   },
   {
     // Category listing depends on data fetched at runtime (image-catalog.json),
@@ -14,7 +14,7 @@ export const serverRoutes: ServerRoute[] = [
   },
   {
     // Product catalog can change independently of app builds, so render
-    // detail pages on-demand instead of prerendering a fixed id list.
+    // detail pages on-demand instead of prerendering a fixed id.
     path: 'products/:category/:productId',
     renderMode: RenderMode.Server
   },
