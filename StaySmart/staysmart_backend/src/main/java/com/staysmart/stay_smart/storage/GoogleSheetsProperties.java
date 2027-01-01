@@ -2,6 +2,9 @@ package com.staysmart.stay_smart.storage;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 @ConfigurationProperties(prefix = "staysmart.google-sheet")
 public class GoogleSheetsProperties {
     private String spreadsheetId;
@@ -11,6 +14,7 @@ public class GoogleSheetsProperties {
     private String usersSheet = "User";
     private String feedbackDriveFolderName = "";
     private String feedbackDriveFolderId;
+    private Map<String, String> driveFolders = new LinkedHashMap<>();
 
     public String getSpreadsheetId() {
         return spreadsheetId;
@@ -66,5 +70,13 @@ public class GoogleSheetsProperties {
 
     public void setFeedbackDriveFolderId(String feedbackDriveFolderId) {
         this.feedbackDriveFolderId = feedbackDriveFolderId;
+    }
+
+    public Map<String, String> getDriveFolders() {
+        return driveFolders;
+    }
+
+    public void setDriveFolders(Map<String, String> driveFolders) {
+        this.driveFolders = driveFolders == null ? new LinkedHashMap<>() : new LinkedHashMap<>(driveFolders);
     }
 }

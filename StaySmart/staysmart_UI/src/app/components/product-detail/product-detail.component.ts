@@ -55,7 +55,10 @@ export class ProductDetailComponent implements OnInit {
       const labels: Record<string, string> = {
         men: "← Back to Men's",
         women: "← Back to Women's",
-        kids: "← Back to Kids'"
+        kids: "← Back to Kids'",
+        religious: '← Back to Religious',
+        pet: '← Back to Pet',
+        life: '← Back to Life'
       };
       return labels[cat] || '← Back';
     }
@@ -155,8 +158,20 @@ export class ProductDetailComponent implements OnInit {
           this.selectedImageIndex.set(0);
           this.selectedSize.set(found.sizeOptions[0] ?? 'M');
         } else {
-          // Product not found — redirect back to listing
-          this.router.navigate(['/products', cat]);
+          this.productService.loadCategoryProducts(cat).subscribe(products => {
+            if (this.route.snapshot.paramMap.get('category') !== cat ||
+                this.route.snapshot.paramMap.get('productId') !== productId) {
+              return;
+            }
+            const loadedProduct = products.find(product => product.id === productId);
+            if (loadedProduct) {
+              this.product.set(loadedProduct);
+              this.selectedImageIndex.set(0);
+              this.selectedSize.set(loadedProduct.sizeOptions[0] ?? 'M');
+            } else {
+              this.router.navigate(['/products', cat]);
+            }
+          });
         }
       }
     });

@@ -12,6 +12,8 @@ import com.staysmart.stay_smart.storage.DataStore;
 import com.staysmart.stay_smart.storage.GoogleDriveImageService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.CacheControl;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
@@ -34,6 +36,7 @@ import java.util.regex.Pattern;
 public class AdminDataController {
 
     private static final Pattern DRIVE_FILE_ID_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{10,}$");
+    private static final long MAX_CATEGORY_IMAGE_BYTES = 20L * 1024 * 1024;
     private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
@@ -190,6 +193,65 @@ public class AdminDataController {
                 .toList();
         return ResponseEntity.ok(recentFeedback);
     }
+
+    @GetMapping("/public/categories/{category}/products")
+    public ResponseEntity<List<CategoryProductResponse>> getCategoryProducts(@PathVariable String category) {
+        try {
+            List<CategoryProductResponse> products = googleDriveImageService.listCategoryImages(category).stream()
+                    .map(image -> new CategoryProductResponse(
+                            image.id(),
+                            image.name(),
+                            "/api/public/categories/" + category + "/images/" + image.id(),
+                            599,
+                            List.of("S", "M", "L", "XL", "XXL")
+                    ))
+                    .toList();
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(products);
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().build();
+        } catch (Exception ex) {
+            return ResponseEntity.status(503).cacheControl(CacheControl.noStore()).build();
+        }
+    }
+
+    @GetMapping("/public/categories/{category}/images/{fileId}")
+    public ResponseEntity<StreamingResponseBody> getCategoryProductImage(@PathVariable String category, @PathVariable String fileId) {
+        if (fileId == null || !DRIVE_FILE_ID_PATTERN.matcher(fileId).matches()) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        try {
+            GoogleDriveImageService.CategoryDriveImageContent image =
+                    googleDriveImageService.readCategoryImage(category, fileId);
+            if (image.stream() == null) {
+                return ResponseEntity.notFound().build();
+            }
+            StreamingResponseBody body = outputStream -> {
+                try (java.io.InputStream input = image.stream()) {
+                    byte[] buffer = new byte[8192];
+                    long totalBytes = 0;
+                    int bytesRead;
+                    while ((bytesRead = input.read(buffer)) != -1) {
+                        totalBytes += bytesRead;
+                        if (totalBytes > MAX_CATEGORY_IMAGE_BYTES) {
+                            throw new java.io.IOException("Category image exceeds the size limit");
+                        }
+                        outputStream.write(buffer, 0, bytesRead);
+                    }
+                }
+            };
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(image.mimeType()))
+                    .cacheControl(CacheControl.maxAge(java.time.Duration.ofHours(1)).cachePrivate())
+                    .body(body);
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().build();
+        } catch (Exception ex) {
+            return ResponseEntity.notFound().build();
+        }
+    }
+
+    public record CategoryProductResponse(String id, String name, String imageUrl, int price, List<String> sizeOptions) { }
 
     @GetMapping("/feedback/image/{fileId}")
     public ResponseEntity<byte[]> getFeedbackImage(@PathVariable String fileId) {

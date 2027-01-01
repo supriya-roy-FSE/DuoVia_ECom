@@ -4,8 +4,7 @@ import { Router } from '@angular/router';
 import { ChangeDetectionStrategy } from '@angular/core';
 import { CustomerReview, ReviewSubmission } from '../../models/review.model';
 import { ReviewService } from '../../services/review.service';
-
-type Category = 'men' | 'women' | 'kids';
+import { Category, ProductService } from '../../services/product.service';
 
 interface CategoryOption {
   id: Category;
@@ -35,6 +34,7 @@ interface CarouselSlide {
 export class HomeComponent {
   private readonly router = inject(Router);
   private readonly reviewService = inject(ReviewService);
+  readonly productService = inject(ProductService);
 
   // Carousel signals
   currentSlideIndex = signal(0);
@@ -131,6 +131,27 @@ export class HomeComponent {
       description: 'Easy-wear pieces built for movement, color, and playful character.',
       eyebrow: 'Everyday Comfort',
       imagePath: 'data/resources/Image/category/kids.PNG'
+    },
+    {
+      id: 'religious',
+      label: 'Religious',
+      description: 'Meaningful designs inspired by faith and personal expression.',
+      eyebrow: 'Faith & Meaning',
+      imagePath: ''
+    },
+    {
+      id: 'pet',
+      label: 'Pet',
+      description: 'Celebrate the companions and characters that make life brighter.',
+      eyebrow: 'Pet Lovers',
+      imagePath: ''
+    },
+    {
+      id: 'life',
+      label: 'Life',
+      description: 'Everyday statements and uplifting designs for every moment.',
+      eyebrow: 'Everyday Stories',
+      imagePath: ''
     }
   ];
 
@@ -141,6 +162,7 @@ export class HomeComponent {
 
   constructor() {
     this.loadFeaturedReviews();
+    this.categories.forEach(category => this.productService.loadCategoryProducts(category.id).subscribe());
 
     // Auto-rotate carousel every 5 seconds, uninterrupted
     effect(() => {

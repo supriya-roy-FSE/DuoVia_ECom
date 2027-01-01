@@ -275,6 +275,18 @@
   transition: transform 0.4s ease;
 }
 
+.category-image-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-wide);
+  text-transform: uppercase;
+}
+
 .category-content {
   position: relative;
   z-index: 1;

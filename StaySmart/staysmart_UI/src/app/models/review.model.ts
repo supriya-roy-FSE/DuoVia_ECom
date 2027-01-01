@@ -1,5 +1,5 @@
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
-export type ReviewCategory = 'men' | 'women' | 'kids';
+export type ReviewCategory = 'men' | 'women' | 'kids' | 'religious' | 'pet' | 'life';
 
 export interface CustomerReview {
   reviewId: string;

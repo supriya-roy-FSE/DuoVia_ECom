@@ -60,12 +60,17 @@ export class ProductListingComponent implements OnInit {
   });
 
   resultsCount = computed(() => this.sortedProducts().length);
+  categoryLoadState = computed(() => {
+    const category = this.category();
+    return category ? this.productService.getCategoryLoadState(category) : { loading: false, error: false };
+  });
 
   ngOnInit(): void {
     this.route.params.subscribe(params => {
       const cat = params['category'] as string;
       if (cat && this.productService.isValidCategory(cat)) {
         this.category.set(cat);
+        this.productService.loadCategoryProducts(cat).subscribe();
       } else {
         this.router.navigate(['/']);
       }
@@ -101,8 +106,18 @@ export class ProductListingComponent implements OnInit {
     const labels: Record<Category, string> = {
       men: 'Men\'s Collection',
       women: 'Women\'s Collection',
-      kids: 'Kids\' Collection'
+      kids: 'Kids\' Collection',
+      religious: 'Religious Collection',
+      pet: 'Pet Collection',
+      life: 'Life Collection'
     };
     return labels[this.category() || 'men'];
+  }
+
+  retryLoad(): void {
+    const category = this.category();
+    if (category) {
+      this.productService.loadCategoryProducts(category).subscribe();
+    }
   }
 }

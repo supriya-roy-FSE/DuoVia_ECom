@@ -9,6 +9,7 @@ import com.google.api.services.drive.model.File;
 import com.google.api.services.drive.model.Permission;
 import com.google.auth.http.HttpCredentialsAdapter;
 import com.google.auth.oauth2.GoogleCredentials;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
@@ -20,20 +21,42 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
+import java.util.ArrayList;
+import java.util.Map;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 public class GoogleDriveImageService {
 
     private static final String DEFAULT_CONTENT_TYPE = "application/octet-stream";
+    private static final long MAX_CATEGORY_IMAGE_BYTES = 20L * 1024 * 1024;
+    private static final String DRIVE_FOLDER_MIME_TYPE = "application/vnd.google-apps.folder";
+    private static final Map<String, String> CATEGORY_NAMES = Map.of(
+        "men", "Men",
+        "women", "Women",
+        "kids", "Kids",
+        "religious", "Religious",
+        "pet", "Pet",
+        "life", "Life"
+    );
+    private static final Set<String> SUPPORTED_IMAGE_MIME_TYPES = Set.of(
+        "image/jpeg", "image/png", "image/gif", "image/webp", "image/bmp"
+    );
     private static final DateTimeFormatter FILE_TIMESTAMP_FORMAT = DateTimeFormatter.ofPattern("ddMMyyyy_HHmmss");
 
     private final GoogleSheetsProperties properties;
     private final Drive driveService;
 
+    @Autowired
     public GoogleDriveImageService(GoogleSheetsProperties properties) {
+        this(properties, null);
+    }
+
+    GoogleDriveImageService(GoogleSheetsProperties properties, Drive driveService) {
         this.properties = properties;
-        this.driveService = createDriveService();
+        this.driveService = driveService == null ? createDriveService() : driveService;
     }
 
     public String uploadFeedbackImage(MultipartFile imageFile) {
@@ -70,6 +93,90 @@ public class GoogleDriveImageService {
             throw new IllegalStateException("Failed to upload feedback image to Google Drive", ex);
         }
     }
+
+    public List<CategoryDriveImage> listCategoryImages(String category) throws Exception {
+        String folderId = resolveCategoryFolderId(category);
+        verifyCategoryFolder(category, folderId);
+
+        List<CategoryDriveImage> images = new ArrayList<>();
+        String pageToken = null;
+        do {
+            Drive.Files.List request = driveService.files().list()
+                    .setQ("'" + folderId + "' in parents and trashed = false")
+                    .setFields("nextPageToken, files(id,name,mimeType,parents,size)")
+                    .setPageSize(1000)
+                    .setSupportsAllDrives(true)
+                    .setIncludeItemsFromAllDrives(true);
+            if (pageToken != null) {
+                request.setPageToken(pageToken);
+            }
+
+            com.google.api.services.drive.model.FileList result = request.execute();
+            if (result.getFiles() != null) {
+                result.getFiles().stream()
+                        .filter(file -> isSupportedImage(file.getMimeType()))
+                        .filter(file -> file.getId() != null && file.getName() != null)
+                        .filter(file -> file.getSize() != null && file.getSize() > 0 && file.getSize() <= MAX_CATEGORY_IMAGE_BYTES)
+                        .forEach(file -> images.add(new CategoryDriveImage(file.getId(), file.getName(), file.getMimeType())));
+            }
+            pageToken = result.getNextPageToken();
+        } while (pageToken != null && !pageToken.isBlank());
+
+        return List.copyOf(images);
+    }
+
+    public CategoryDriveImageContent readCategoryImage(String category, String fileId) throws Exception {
+        String folderId = resolveCategoryFolderId(category);
+        verifyCategoryFolder(category, folderId);
+
+        File file = driveService.files().get(fileId)
+                .setSupportsAllDrives(true)
+                .setFields("id,name,mimeType,parents,trashed")
+                .execute();
+        if (file == null || Boolean.TRUE.equals(file.getTrashed()) ||
+                file.getParents() == null || !file.getParents().contains(folderId) ||
+                !isSupportedImage(file.getMimeType()) || file.getSize() == null ||
+                file.getSize() <= 0 || file.getSize() > MAX_CATEGORY_IMAGE_BYTES) {
+            throw new IllegalArgumentException("Requested file is not a supported image in the configured category folder");
+        }
+
+        InputStream input = driveService.files().get(fileId)
+                .setSupportsAllDrives(true)
+                .executeMediaAsInputStream();
+        return new CategoryDriveImageContent(input, file.getMimeType());
+    }
+
+    private String resolveCategoryFolderId(String category) {
+        if (category == null || !CATEGORY_NAMES.containsKey(category)) {
+            throw new IllegalArgumentException("Unsupported product category");
+        }
+
+        String folderId = properties.getDriveFolders().get(category);
+        if (folderId == null || folderId.isBlank()) {
+            throw new IllegalStateException("Drive folder is not configured for category");
+        }
+        return folderId;
+    }
+
+    private void verifyCategoryFolder(String category, String folderId) throws Exception {
+        File folder = driveService.files().get(folderId)
+                .setSupportsAllDrives(true)
+                .setFields("id,name,mimeType,trashed")
+                .execute();
+        if (folder == null || Boolean.TRUE.equals(folder.getTrashed()) ||
+                !DRIVE_FOLDER_MIME_TYPE.equals(folder.getMimeType()) ||
+                !CATEGORY_NAMES.get(category).equals(folder.getName())) {
+            throw new IllegalStateException("Configured Drive folder does not match the requested category");
+        }
+    }
+
+    private boolean isSupportedImage(String mimeType) {
+        return mimeType != null && SUPPORTED_IMAGE_MIME_TYPES.contains(mimeType.toLowerCase(Locale.ROOT));
+    }
+
+    public record CategoryDriveImage(String id, String name, String mimeType) { }
+
+    public record CategoryDriveImageContent(InputStream stream, String mimeType) { }
 
     private Drive createDriveService() {
         try {

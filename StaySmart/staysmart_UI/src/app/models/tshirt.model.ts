@@ -6,7 +6,7 @@ export interface TShirtProduct {
   id: string;
   name: string;
   sku: string;
-  category?: 'men' | 'women' | 'kids';
+  category?: ProductCategory;
   uploadDate?: string;
   fabricSpecs: string;
   description: string;
@@ -18,7 +18,7 @@ export interface TShirtProduct {
 }
 
 export type Size = 'S' | 'M' | 'L' | 'XL' | 'XXL';
-export type ProductCategory = 'men' | 'women' | 'kids';
+export type ProductCategory = 'men' | 'women' | 'kids' | 'religious' | 'pet' | 'life';
 export type OrderEntryType = 'cart' | 'wishlist' | 'checkout';
 
 export interface ProductSelectionItem {
@@ -67,7 +67,7 @@ export interface OrderCheckoutPayload {
 export interface ImageCatalogEntry {
   imageId: string;
   productId: string;
-  productCategory: 'men' | 'women' | 'kids';
+  productCategory: ProductCategory;
   imageName: string;
   imageDescription: string;
   path: string;
@@ -77,7 +77,7 @@ export interface ImageCatalogEntry {
 export interface ProductCatalogEntry {
   productName: string;
   id: string;
-  category: 'men' | 'women' | 'kids';
+  category: ProductCategory;
   size: Size[];
   uploadDate: string;
   price: number;

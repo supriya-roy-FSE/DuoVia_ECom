@@ -28,7 +28,7 @@
           (change)="handleSortChange($any($event))"
           aria-label="Sort products"
         >
-          <option value="newest">Newest</option>
+          <option value="newest">Collection order</option>
           <option value="price-asc">Price: Low to High</option>
           <option value="price-desc">Price: High to Low</option>
         </select>
@@ -39,7 +39,18 @@
 
   <!-- Products Grid -->
   <section class="products-section">
-    @if (sortedProducts().length > 0) {
+    @if (categoryLoadState().loading) {
+      <div class="no-results" role="status">
+        <h3>Loading collection…</h3>
+        <p>Fetching the latest designs.</p>
+      </div>
+    } @else if (categoryLoadState().error) {
+      <div class="no-results" role="alert">
+        <h3>Collection unavailable</h3>
+        <p>We couldn’t load this collection right now.</p>
+        <button class="clear-search-btn" type="button" (click)="retryLoad()">Try Again</button>
+      </div>
+    } @else if (sortedProducts().length > 0) {
       <div class="products-grid">
         @for (product of sortedProducts(); track product.id) {
           <article class="product-card" (click)="selectProduct(product)">
@@ -86,10 +97,12 @@
       <div class="no-results">
         <p class="no-results-icon">📦</p>
         <h3>No Products Found</h3>
-        <p>Try adjusting your search or filters</p>
-        <button class="clear-search-btn" (click)="onSearchChange('')">
-          Clear Search
-        </button>
+        <p>{{ searchQuery() ? 'Try adjusting your search or filters.' : 'There are no products in this collection yet.' }}</p>
+        @if (searchQuery()) {
+          <button class="clear-search-btn" type="button" (click)="onSearchChange('')">
+            Clear Search
+          </button>
+        }
       </div>
     }
   </section>

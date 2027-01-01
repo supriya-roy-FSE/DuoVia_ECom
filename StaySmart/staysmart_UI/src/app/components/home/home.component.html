@@ -42,13 +42,27 @@
         @for (category of categories; track category.id) {
           <div class="category-card" (click)="selectCategory(category.id)">
             <div class="category-media">
+              @if (productService.getProductsByCategory(category.id)[0]; as product) {
               <img
-                [src]="category.imagePath"
+                [src]="product.mainImageUrl"
                 [alt]="category.label + ' collection preview'"
                 class="category-image"
                 loading="lazy"
                 decoding="async"
               />
+              } @else if (category.imagePath) {
+                <img
+                  [src]="category.imagePath"
+                  [alt]="category.label + ' collection preview'"
+                  class="category-image"
+                  loading="lazy"
+                  decoding="async"
+                />
+              } @else {
+                <div class="category-image-placeholder" aria-hidden="true">
+                  <span>No designs yet</span>
+                </div>
+              }
               <div class="category-media-overlay"></div>
               <span class="category-eyebrow">{{ category.eyebrow }}</span>
             </div>

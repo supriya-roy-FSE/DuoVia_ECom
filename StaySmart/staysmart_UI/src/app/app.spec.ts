@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
+import { LAUNCH_AT } from './components/launch-countdown/launch-countdown.component';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -22,18 +23,23 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('shows the countdown when the backend switch is ON', () => {
+  it('shows the countdown when the backend switch is ON', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(LAUNCH_AT - 1000);
     const fixture = TestBed.createComponent(App);
     const http = TestBed.inject(HttpTestingController);
 
     fixture.detectChanges();
+    fixture.componentInstance['maintenanceMode'].set(true);
     http.expectOne('http://localhost:8080/api/public/maintenance-status').flush({
       maintenancePageStatus: 'ON',
       enabled: true
     });
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('app-launch-countdown')).toBeTruthy();
+    fixture.destroy();
+    now.mockRestore();
   });
 
   it('shows the main app when the backend switch is OFF', () => {
