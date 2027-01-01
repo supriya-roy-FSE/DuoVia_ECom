@@ -8,7 +8,7 @@
    ============================================================================ */
 :host {
   --color-primary: #f59e0b;
-  --color-background: #fafafa;
+  --color-background: var(--background);
   --color-surface: #ffffff;
   --color-text: #1f2937;
   --color-text-secondary: #6b7280;
