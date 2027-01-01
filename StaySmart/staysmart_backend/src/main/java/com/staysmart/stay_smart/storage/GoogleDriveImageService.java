@@ -126,24 +126,20 @@ public class GoogleDriveImageService {
     }
 
     public CategoryDriveImageContent readCategoryImage(String category, String fileId) throws Exception {
-        String folderId = resolveCategoryFolderId(category);
-        verifyCategoryFolder(category, folderId);
+        CategoryDriveImage image = listCategoryImages(category).stream()
+                .filter(candidate -> candidate.id().equals(fileId))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Requested file is not a supported image in the configured category folder"));
 
-        File file = driveService.files().get(fileId)
-                .setSupportsAllDrives(true)
-                .setFields("id,name,mimeType,parents,size,trashed")
-                .execute();
-        if (file == null || Boolean.TRUE.equals(file.getTrashed()) ||
-                file.getParents() == null || !file.getParents().contains(folderId) ||
-                !isSupportedImage(file.getMimeType()) || file.getSize() == null ||
-                file.getSize() <= 0 || file.getSize() > MAX_CATEGORY_IMAGE_BYTES) {
+        if (!isSupportedImage(image.mimeType())) {
             throw new IllegalArgumentException("Requested file is not a supported image in the configured category folder");
         }
 
         InputStream input = driveService.files().get(fileId)
                 .setSupportsAllDrives(true)
                 .executeMediaAsInputStream();
-        return new CategoryDriveImageContent(input, file.getMimeType());
+        return new CategoryDriveImageContent(input, image.mimeType());
     }
 
     private String resolveCategoryFolderId(String category) {

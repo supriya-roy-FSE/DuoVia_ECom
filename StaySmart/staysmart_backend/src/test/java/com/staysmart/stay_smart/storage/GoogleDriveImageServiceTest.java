@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -126,38 +127,36 @@ class GoogleDriveImageServiceTest {
         Drive.Files.Get imageLookup = mock(Drive.Files.Get.class);
         when(files.get("image-id")).thenReturn(imageLookup);
         when(imageLookup.setSupportsAllDrives(true)).thenReturn(imageLookup);
-        when(imageLookup.setFields(anyString())).thenReturn(imageLookup);
-        when(imageLookup.execute()).thenReturn(image("image-id", "Faith.png", "image/png")
-                .setParents(List.of(RELIGIOUS_FOLDER_ID)));
         when(imageLookup.executeMediaAsInputStream()).thenReturn(new ByteArrayInputStream(new byte[]{1, 2, 3}));
+        when(fileList.execute()).thenReturn(new FileList().setFiles(List.of(
+            image("image-id", "Faith.png", "image/png")
+        )));
 
         GoogleDriveImageService.CategoryDriveImageContent content = service.readCategoryImage("religious", "image-id");
 
         assertArrayEquals(new byte[]{1, 2, 3}, content.stream().readAllBytes());
         assertEquals("image/png", content.mimeType());
-        verify(imageLookup).setFields("id,name,mimeType,parents,size,trashed");
+        verify(fileList).setQ("'" + RELIGIOUS_FOLDER_ID + "' in parents and trashed = false");
+        verify(fileList).setFields("nextPageToken, files(id,name,mimeType,parents,size)");
     }
 
     @Test
     void rejectsImagesOutsideTheRequestedFolder() throws Exception {
         Drive.Files.Get imageLookup = mock(Drive.Files.Get.class);
         when(files.get("image-id")).thenReturn(imageLookup);
-        when(imageLookup.setSupportsAllDrives(true)).thenReturn(imageLookup);
-        when(imageLookup.setFields(anyString())).thenReturn(imageLookup);
-        when(imageLookup.execute()).thenReturn(image("image-id", "Other.png", "image/png")
-                .setParents(List.of("different-folder-id")));
+        when(fileList.execute()).thenReturn(new FileList().setFiles(List.of(
+            image("other-image-id", "Other.png", "image/png")
+        )));
 
         assertThrows(IllegalArgumentException.class, () -> service.readCategoryImage("religious", "image-id"));
+        verify(imageLookup, never()).executeMediaAsInputStream();
     }
 
     @Test
     void rejectsNonImageFilesFromTheImageProxy() throws Exception {
-        Drive.Files.Get imageLookup = mock(Drive.Files.Get.class);
-        when(files.get("document-id")).thenReturn(imageLookup);
-        when(imageLookup.setSupportsAllDrives(true)).thenReturn(imageLookup);
-        when(imageLookup.setFields(anyString())).thenReturn(imageLookup);
-        when(imageLookup.execute()).thenReturn(image("document-id", "Notes.pdf", "application/pdf")
-                .setParents(List.of(RELIGIOUS_FOLDER_ID)));
+        when(fileList.execute()).thenReturn(new FileList().setFiles(List.of(
+            image("document-id", "Notes.pdf", "application/pdf")
+        )));
 
         assertThrows(IllegalArgumentException.class, () -> service.readCategoryImage("religious", "document-id"));
     }
