@@ -131,7 +131,7 @@ public class GoogleDriveImageService {
 
         File file = driveService.files().get(fileId)
                 .setSupportsAllDrives(true)
-                .setFields("id,name,mimeType,parents,trashed")
+                .setFields("id,name,mimeType,parents,size,trashed")
                 .execute();
         if (file == null || Boolean.TRUE.equals(file.getTrashed()) ||
                 file.getParents() == null || !file.getParents().contains(folderId) ||

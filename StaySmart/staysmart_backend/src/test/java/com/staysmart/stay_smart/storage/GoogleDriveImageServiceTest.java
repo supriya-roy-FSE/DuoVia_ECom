@@ -135,6 +135,7 @@ class GoogleDriveImageServiceTest {
 
         assertArrayEquals(new byte[]{1, 2, 3}, content.stream().readAllBytes());
         assertEquals("image/png", content.mimeType());
+        verify(imageLookup).setFields("id,name,mimeType,parents,size,trashed");
     }
 
     @Test
