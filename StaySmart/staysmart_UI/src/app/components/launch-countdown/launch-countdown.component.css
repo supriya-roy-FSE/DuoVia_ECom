@@ -15,6 +15,8 @@
   padding: clamp(1.25rem, 4vw, 3.5rem);
   background:
     radial-gradient(ellipse at 78% 48%, rgba(245, 158, 11, 0.12), transparent 33%),
+    radial-gradient(ellipse at 10% 18%, rgba(255, 153, 51, 0.09), transparent 27%),
+    radial-gradient(ellipse at 92% 90%, rgba(19, 136, 8, 0.08), transparent 28%),
     radial-gradient(ellipse at 8% 92%, rgba(37, 99, 235, 0.14), transparent 33%),
     linear-gradient(135deg, #080d19 0%, #101a2d 50%, #111827 100%);
 }
@@ -121,7 +123,7 @@
 }
 
 .hero-copy {
-  max-width: 570px;
+  max-width: 640px;
   animation: rise-in 700ms ease-out both;
 }
 
@@ -149,7 +151,7 @@
 h1 {
   margin: 0;
   color: #f8fafc;
-  font-size: clamp(3.25rem, 6.5vw, 5.7rem);
+  font-size: clamp(3.6rem, 7.4vw, 6.5rem);
   font-weight: 600;
   line-height: 1.04;
   letter-spacing: -0.065em;
@@ -168,41 +170,75 @@ h1 span {
 }
 
 .launch-date {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.9rem;
+  display: block;
+  width: min(100%, 390px);
   margin-top: 2rem;
-  padding: 0.85rem 1.1rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.045);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 15px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.035));
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.17), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(12px);
 }
 
-.date-icon {
+.tricolour-bar {
   display: grid;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border: 1px solid rgba(251, 191, 36, 0.24);
-  border-radius: 11px;
-  color: #fbbf24;
-  background: rgba(245, 158, 11, 0.1);
+  height: 4px;
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.tricolour-bar span:nth-child(1) { background: #ff9933; }
+.tricolour-bar span:nth-child(2) { background: #f8fafc; }
+.tricolour-bar span:nth-child(3) { background: #138808; }
+
+.date-lockup {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.15rem;
+}
+
+.date-day {
+  color: #fff;
+  font-size: 3.25rem;
+  font-weight: 650;
+  line-height: 0.95;
+  letter-spacing: -0.09em;
+  font-variant-numeric: tabular-nums;
+}
+
+.date-divider {
+  width: 1px;
+  height: 2.9rem;
+  background: rgba(255, 255, 255, 0.17);
+}
+
+.date-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
 }
 
 .launch-date strong,
-.launch-date small {
+.launch-date small,
+.republic-day {
   display: block;
 }
 
 .launch-date strong {
   color: #f8fafc;
-  font-size: 0.86rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.republic-day {
+  color: #fbbf24;
+  font-size: 0.78rem;
   font-weight: 600;
 }
 
 .launch-date small {
-  margin-top: 0.1rem;
+  margin-top: 0.14rem;
   color: #94a3b8;
   font-size: 0.68rem;
 }
@@ -317,7 +353,7 @@ h1 span {
 .launch-footer {
   justify-content: flex-start;
   gap: 0.8rem;
-  color: #66748a;
+  color: #aeb9ca;
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.17em;
@@ -353,6 +389,8 @@ h1 span {
   h1 { font-size: clamp(3rem, 13vw, 4rem); }
   .hero-description { margin-top: 1rem; font-size: 0.88rem; }
   .launch-date { margin-top: 1.35rem; }
+  .date-lockup { gap: 0.85rem; padding: 0.85rem 1rem; }
+  .date-day { font-size: 2.9rem; }
   .countdown-wrap { min-height: 235px; }
   .countdown-card { padding: 1.2rem 0.9rem; border-radius: 20px; }
   .countdown-heading { margin-bottom: 1.1rem; }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject, output, signal } from '@angular/core';
 
-export const LAUNCH_AT = Date.parse('2027-01-01T00:00:00+05:30');
+export const LAUNCH_AT = Date.parse('2027-01-26T00:00:00+05:30');
 
 export interface CountdownParts {
   days: number;
