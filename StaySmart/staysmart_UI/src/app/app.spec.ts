@@ -37,7 +37,10 @@ describe('App', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('app-launch-countdown')).toBeTruthy();
+    const maintenancePage = fixture.nativeElement.querySelector('app-launch-countdown') as HTMLElement;
+    expect(maintenancePage).toBeTruthy();
+    expect(getComputedStyle(maintenancePage).overflowY).toBe('auto');
+    expect(getComputedStyle(maintenancePage).overflowX).toBe('hidden');
     fixture.destroy();
     now.mockRestore();
   });

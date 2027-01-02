@@ -7,6 +7,24 @@ describe('getCountdownParts', () => {
     expect(LAUNCH_AT).toBe(Date.parse('2027-01-26T00:00:00+05:30'));
   });
 
+  it('puts the Republic Day launch date and DuoVia Studio identity at the center of the page', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse('2027-01-02T12:00:00+05:30'));
+
+    const fixture = TestBed.createComponent(LaunchCountdownComponent);
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+
+    expect(page.querySelector('h1')?.textContent).toContain('DuoVia Studio');
+    expect(page.querySelector('h1')?.textContent).toContain('26 Jan');
+    expect(page.querySelector('.republic-day')?.textContent).toContain('India’s Republic Day');
+    expect(page.querySelector('.countdown-card h2')?.textContent).toContain('Our launch');
+    expect(page.querySelector('.card-footer')?.textContent).toContain('26 January 2027');
+
+    fixture.destroy();
+    vi.useRealTimers();
+  });
+
   it('splits the remaining time into days, hours, minutes, and seconds', () => {
     expect(getCountdownParts(2 * 86_400_000 + 3 * 3_600_000 + 4 * 60_000 + 5_000)).toEqual({
       days: 2,
