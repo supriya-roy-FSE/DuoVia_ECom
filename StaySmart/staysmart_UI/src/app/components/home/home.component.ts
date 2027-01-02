@@ -12,6 +12,7 @@ interface CategoryOption {
   description: string;
   eyebrow: string;
   imagePath: string;
+  preferCoverImage?: boolean;
 }
 
 interface CarouselSlide {
@@ -116,42 +117,48 @@ export class HomeComponent {
       label: 'Men',
       description: 'Sharp graphic essentials with bold silhouettes and everyday comfort.',
       eyebrow: 'Modern Classics',
-      imagePath: 'data/resources/Image/category/Men.PNG'
+      imagePath: 'data/resources/Image/category/Men.PNG',
+      preferCoverImage: true
     },
     {
       id: 'women',
       label: 'Women',
       description: 'Refined statement prints designed with a clean, elevated finish.',
       eyebrow: 'Studio Selects',
-      imagePath: 'data/resources/Image/category/women.PNG'
+      imagePath: 'data/resources/Image/category/women.PNG',
+      preferCoverImage: true
     },
     {
       id: 'kids',
       label: 'Kids',
       description: 'Easy-wear pieces built for movement, color, and playful character.',
       eyebrow: 'Everyday Comfort',
-      imagePath: 'data/resources/Image/category/kids.PNG'
+      imagePath: 'data/resources/Image/category/kids.PNG',
+      preferCoverImage: true
     },
     {
       id: 'religious',
       label: 'Religious',
       description: 'Meaningful designs inspired by faith and personal expression.',
       eyebrow: 'Faith & Meaning',
-      imagePath: ''
+      imagePath: 'data/resources/Image/category/Religious.png',
+      preferCoverImage: true
     },
     {
       id: 'pet',
       label: 'Pet',
       description: 'Celebrate the companions and characters that make life brighter.',
       eyebrow: 'Pet Lovers',
-      imagePath: ''
+      imagePath: 'data/resources/Image/category/Pet.png',
+      preferCoverImage: true
     },
     {
       id: 'life',
       label: 'Life',
       description: 'Everyday statements and uplifting designs for every moment.',
       eyebrow: 'Everyday Stories',
-      imagePath: ''
+      imagePath: 'data/resources/Image/category/Life.PNG',
+      preferCoverImage: true
     }
   ];
 
